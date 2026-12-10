@@ -1,0 +1,57 @@
+
+########## RUN yelp_ra_rtr_concat ##########
+Set random seed to 0
+Config dataset=yelp: {'n_anomalies': 20, 'feat_trans': 'no', 'augmentation': {'enable': True, 'neighbor': {'enable': True, 'type': 'bwgnn', 'num_layers': 2, 'agg': 'mean', 'sc': False}, 'degree': {'enable': True, 'log': True}, 'pagerank': {'enable': True, 'alpha': 0.85, 'max_iterations': 100, 'tol': 1e-06, 'log': True, 'cache_dir': '/workspace/datasets/pagerank_cache'}, 'laplacian_pe': {'enable': True, 'k': 16, 'cache_dir': '/workspace/datasets/lap_pe_cache', 'approx_threshold': 100000, 'approx_method': 'randomized_svd'}}, 'batch_size': 2048}
+relations=['rtr'] | merge_op=concat
+[guard] penjajaran node hetero/homo OK (n=45954)
+[relasi] rtr  (net_rtr): 1193186 edge setelah praproses
+Graf homogen: 45954 node, 7739912 edge | splits=10
+[xnbr] rtr : (45954, 96)
+[xnbr] setelah merge_op='concat': (45954, 96)
+initial_dim=32, final_dim=114 (diharapkan 114)
+
+=== Split 1/10 ===
+Train size=100, Test size=45754
+AUROC=71.73%, AUPRC=30.64%, RecK=33.69%
+
+=== Split 2/10 ===
+Train size=100, Test size=45754
+AUROC=72.79%, AUPRC=32.38%, RecK=34.85%
+
+=== Split 3/10 ===
+Train size=100, Test size=45754
+AUROC=72.66%, AUPRC=34.35%, RecK=35.08%
+
+=== Split 4/10 ===
+Train size=100, Test size=45754
+AUROC=72.95%, AUPRC=34.22%, RecK=36.76%
+
+=== Split 5/10 ===
+Train size=100, Test size=45754
+AUROC=69.72%, AUPRC=26.62%, RecK=28.97%
+
+=== Split 6/10 ===
+Train size=100, Test size=45754
+AUROC=65.98%, AUPRC=24.24%, RecK=27.53%
+
+=== Split 7/10 ===
+Train size=100, Test size=45754
+AUROC=70.81%, AUPRC=31.88%, RecK=32.82%
+
+=== Split 8/10 ===
+Train size=100, Test size=45754
+AUROC=68.03%, AUPRC=28.98%, RecK=31.16%
+
+=== Split 9/10 ===
+Train size=100, Test size=45754
+AUROC=74.90%, AUPRC=36.98%, RecK=39.13%
+
+=== Split 10/10 ===
+Train size=100, Test size=45754
+AUROC=74.80%, AUPRC=33.51%, RecK=36.99%
+
+=== Final Summary ===
+run_id=yelp_ra_rtr_concat
+AUROC=71.44±2.72, AUPRC=31.38±3.66, RecK=33.70±3.47
+Baseline internal YelpChi: AUROC=72.20±3.37, AUPRC=32.24±3.99
+

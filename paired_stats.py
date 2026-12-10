@@ -18,6 +18,7 @@ LOG = {
     "A2_100": "final_log/Eksperimen 2/yelp_ra_rur-rsr_concat.log",
     "A3_100": "final_log/Eksperimen 2/yelp_ra_rur-rtr_concat.log",
     "RSR_100": "final_log/Diagnostik/yelp_ra_rsr_concat.log",
+    "RTR_100": "final_log/Diagnostik/yelp_ra_rtr_concat.log",
     "RUR_100": "final_log/Diagnostik/yelp_ra_rur_concat.log",
     "mean_100": "final_log/Eksperimen 1/yelp_ra_rur-rtr-rsr_mean.log",
     "max_100": "final_log/Eksperimen 6/yelp_ra_rur-rtr-rsr_max.log",
@@ -64,6 +65,8 @@ COMPARISONS = (
        ("AUROC", "Penurunan A3: concat - mean", "A3_100", "A3mean_100")]
     + [(m, f"Penurunan A4 - penurunan {k}", ("A4_100", "mean_100"), (f"{k}_100", f"{k}mean_100"))
        for k in ("A2", "A3") for m in ("AUROC", "AUPRC")]
+    + [(m, "Penurunan A3 - penurunan A2 (post-hoc)", ("A3_100", "A3mean_100"), ("A2_100", "A2mean_100"))
+       for m in ("AUROC", "AUPRC")]
 
     + [(m, "7b penuh - TFM4GAD", "7b3_100", "TFM_100") for m in ("AUROC", "AUPRC")]
     + [(m, "7a-3 - TFM4GAD", "7a3_100", "TFM_100") for m in ("AUROC", "AUPRC")]
@@ -79,10 +82,12 @@ LINE = re.compile(r"AUROC=([\d.]+)%, AUPRC=([\d.]+)%")
 
 def per_split(path):
     with open(path, encoding="utf-8") as f:
+        # baca log keseluruhan dan cari baris yg punya pola seperti LINE
+        # ambil angka nya -> ubah jadi float dan simpan sebagai tuple (nilai roc, nilai auprc)
         rows = [tuple(map(float, m.groups())) for m in LINE.finditer(f.read())]
     if len(rows) != 10:
         sys.exit(f"{path}: ditemukan {len(rows)} baris per split, seharusnya 10")
-    a = np.array(rows)
+    a = np.array(rows) # susun jadi array (10,2)
     return {"AUROC": a[:, 0], "AUPRC": a[:, 1]}
 
 def bulat2(x):
@@ -92,18 +97,28 @@ def bulat2(x):
 def summarize(d):
     n = d.size
     mean, sd = d.mean(), d.std(ddof=1)
-    half = stats.t.ppf(0.975, n - 1) * sd / np.sqrt(n)
+    half = stats.t.ppf(0.975, n - 1) * sd / np.sqrt(n) # stats.t.ppf(0.975, n - 1) --> 2,262
     p = stats.wilcoxon(d).pvalue
     return mean, sd, mean - half, mean + half, int((d > 0).sum()), int((d < 0).sum()), p
 
 
 def main():
     D = {k: per_split(v) for k, v in LOG.items()}
+    '''
+    D = {
+    "A4_100":  {"AUROC": array([... 10 nilai ...]), "AUPRC": array([... 10 nilai ...])},
+    "TFM_100": {"AUROC": array([...]),              "AUPRC": array([...])},
+    "A1_100":  {...},
+    ...
+    "7b3_100": {...},      
+    }
+    '''
     for k, (s0, s1) in LOG_7B.items():
         r0, r1 = per_split(s0), per_split(s1)
         D[f"7b{k}_100"] = {m: (r0[m] + r1[m]) / 2 for m in ("AUROC", "AUPRC")}
     print(f"{'Metrik':6s} {'Perbandingan':42s} {'n':>4s} {'rata2':>7s} {'SD':>6s} "
           f"{'IK95% bawah':>11s} {'atas':>7s} {'menang':>6s} {'kalah':>5s} {'Wilcoxon p':>10s}")
+    
     for mk, label, a, b in COMPARISONS:
         if mk == "gap":
             n = a
