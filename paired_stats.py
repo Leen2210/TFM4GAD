@@ -68,6 +68,14 @@ COMPARISONS = (
     + [(m, "Penurunan A3 - penurunan A2 (post-hoc)", ("A3_100", "A3mean_100"), ("A2_100", "A2mean_100"))
        for m in ("AUROC", "AUPRC")]
 
+    # Uji 1 revisi pasca-sidang: relasi tunggal (diminta penguji)
+    + [("AUROC", "A4 - RTR", "A4_100", "RTR_100")]
+    + [(m, f"{a} - {b}", f"{a}_100", f"{b}_100")
+       for a, b in (("RUR", "RTR"), ("RUR", "RSR"), ("RTR", "RSR"))
+       for m in ("AUROC", "AUPRC")]
+    + [(m, f"{k} - TFM4GAD", f"{k}_100", "TFM_100")
+       for k in ("RUR", "RTR", "RSR") for m in ("AUROC", "AUPRC")]
+
     + [(m, "7b penuh - TFM4GAD", "7b3_100", "TFM_100") for m in ("AUROC", "AUPRC")]
     + [(m, "7a-3 - TFM4GAD", "7a3_100", "TFM_100") for m in ("AUROC", "AUPRC")]
     + [("AUPRC", "7b penuh - 7a-3", "7b3_100", "7a3_100"),

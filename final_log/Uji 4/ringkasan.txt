@@ -1,0 +1,114 @@
+==============================================================================
+1. Bentuk dataset seperti dimuat dari library (DGL, file GADBench)
+==============================================================================
+File homogen <data_dir>/yelp:
+  Graph(num_nodes=45954, num_edges=7739912,
+        ndata_schemes={'val_mask': Scheme(shape=(), dtype=torch.uint8), 'label': Scheme(shape=(), dtype=torch.int64), 'feature': Scheme(shape=(32,), dtype=torch.float32), 'train_mask': Scheme(shape=(), dtype=torch.uint8), '_TYPE': Scheme(shape=(), dtype=torch.int64), 'test_mask': Scheme(shape=(), dtype=torch.uint8), 'train_masks': Scheme(shape=(20,), dtype=torch.uint8), '_ID': Scheme(shape=(), dtype=torch.int64), 'val_masks': Scheme(shape=(20,), dtype=torch.uint8), 'test_masks': Scheme(shape=(20,), dtype=torch.uint8)}
+        edata_schemes={'count': Scheme(shape=(), dtype=torch.int64)})
+File hetero <data_dir>/hetero/yelp:
+  Graph(num_nodes={'review': 45954},
+        num_edges={('review', 'net_rsr', 'review'): 6805486, ('review', 'net_rtr', 'review'): 1147232, ('review', 'net_rur', 'review'): 98630},
+        metagraph=[('review', 'review', 'net_rsr'), ('review', 'review', 'net_rtr'), ('review', 'review', 'net_rur')])
+Isi ndata file homogen (nama: bentuk, tipe):
+  val_mask     (45954,)         torch.uint8
+  label        (45954,)         torch.int64
+  feature      (45954, 32)      torch.float32
+  train_mask   (45954,)         torch.uint8
+  _TYPE        (45954,)         torch.int64
+  test_mask    (45954,)         torch.uint8
+  train_masks  (45954, 20)      torch.uint8
+  _ID          (45954,)         torch.int64
+  val_masks    (45954, 20)      torch.uint8
+  test_masks   (45954, 20)      torch.uint8
+Kolom mask 0-9 = protokol fully-supervised (tidak dipakai).
+Kolom mask 10-19 = protokol semi-supervised 100 label (dipakai, sama dengan dataloader).
+
+Penjajaran file homogen dan hetero:
+  label sama persis : True
+  fitur sama (allclose) : True
+
+==============================================================================
+2. Node, fitur, dan label
+==============================================================================
+  jumlah node 45954, jumlah fitur per node 32, tipe fitur float32
+  rentang nilai fitur [0.0000; 1.0000]
+  label 0 (ulasan asli/direkomendasikan) : 39277
+  label 1 (ulasan palsu/tersaring)        : 6677
+  jumlah node                                         45954   buku        45954   SAMA
+  rasio anomali dataset (%)                         14.5297   buku        14.53   SAMA
+
+==============================================================================
+3. Edge per relasi (tak berarah = pasangan unik tanpa self-loop)
+==============================================================================
+  relasi      berarah di file  self-loop file  tak berarah  bertetangga  terisolasi    H(r)
+  R-U-R                 98630               0        49315        23831       22123  0.0036
+  R-T-R               1147232               0       573616        45432         522  0.2407
+  R-S-R               6805486               0      3402743        45914          40  0.2278
+  gabungan            7739912           45954      3846979        45941          13  0.2270
+  graf gabungan = gabungan tiga relasi? True (entri berbeda: 0)
+  pangsa edge tiap relasi terhadap jumlah edge tiga relasi:
+    R-U-R: 1.2%
+    R-T-R: 14.2%
+    R-S-R: 84.5%
+
+Cek ke angka buku:
+  edge tak berarah R-U-R                              49315   buku        49315   SAMA
+  edge tak berarah R-T-R                             573616   buku       573616   SAMA
+  edge tak berarah R-S-R                            3402743   buku      3402743   SAMA
+  edge tak berarah graf gabungan                    3846979   buku      3846979   SAMA
+  jumlah edge tiga relasi                           4025674   buku      4025674   SAMA
+  pasangan di lebih dari satu relasi                 178695   buku       178695   SAMA
+  pangsa edge R-U-R (%)                               1.225   buku          1.2   SAMA
+  pangsa edge R-T-R (%)                              14.249   buku         14.2   SAMA
+  pangsa edge R-S-R (%)                              84.526   buku         84.5   SAMA
+  H(r) R-U-R                                       0.003569   buku       0.0036   SAMA
+  H(r) R-T-R                                       0.240670   buku       0.2407   SAMA
+  H(r) R-S-R                                       0.227792   buku       0.2278   SAMA
+  H graf gabungan                                  0.226955   buku       0.2269   PEMBULATAN
+  node terisolasi R-U-R                               22123   buku        22123   SAMA
+  node terisolasi R-T-R                                 522   buku          522   SAMA
+  node terisolasi R-S-R                                  40   buku           40   SAMA
+  rasio anomali, terisolasi di R-U-R (%)            24.6802   buku        24.68   SAMA
+  rasio anomali, bertetangga di R-U-R (%)            5.1068   buku         5.11   SAMA
+  rasio anomali, terisolasi di R-T-R (%)            13.9847   buku        13.98   SAMA
+  -> semua angka sama dengan buku: True
+
+==============================================================================
+4. Komposisi split semi-supervised (kolom mask 10-19)
+==============================================================================
+  split       train    validasi          test  tebak semua asli  irisan
+      1   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      2   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      3   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      4   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      5   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      6   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      7   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      8   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+      9   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+     10   100 ( 20)   100 ( 20)  45754 (6637)            85.49%       0
+  angka dalam kurung = jumlah anomali; irisan = node yang muncul di dua bagian sekaligus
+
+==============================================================================
+5. Node contoh (aturan: indeks terkecil per kelompok, lihat pilih_node_contoh)
+==============================================================================
+  kelompok                     node label  R-U-R  R-T-R  R-S-R  gabungan
+  anomali_bertetangga_RUR      6123     1      2      7     14        21
+  anomali_terisolasi_RUR       5979     1      0      1      1         1
+  normal_bertetangga_RUR         43     0      2      3     10        14
+  normal_terisolasi_RUR           3     0      0      1      3         3
+  8 fitur pertama (lengkapnya di contoh_node.csv):
+    6123: 0.9969 0.6444 0.4287 1.0000 1.0000 1.0000 0.5934 0.7137
+    5979: 0.5697 0.6778 0.4287 1.0000 1.0000 1.0000 0.4754 0.9213
+      43: 0.0711 0.7118 1.0000 1.0000 1.0000 1.0000 0.3963 0.6628
+       3: 0.0174 0.0705 0.4287 1.0000 1.0000 0.3985 1.0000 0.9302
+  derajat dihitung tanpa self-loop; derajat 0 di R-U-R = ulasan tanpa ulasan lain dari pengguna yang sama
+
+==============================================================================
+6. Subgraf contoh di sekitar node 6123
+==============================================================================
+  R-U-R: node 6123 punya 2 tetangga, 2 digambar
+  R-T-R: node 6123 punya 7 tetangga, 6 digambar
+  R-S-R: node 6123 punya 14 tetangga, 6 digambar
+  13 node dan 43 edge dalam subgraf (edge antar-tetangga ikut digambar)
+  gambar draf disimpan ke final_log/Uji 4/subgraf_contoh.png

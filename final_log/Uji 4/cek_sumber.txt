@@ -1,0 +1,24 @@
+==============================================================================
+Cek kesamaan YelpChi: GADBench (dipakai penelitian) vs CARE-GNN (Dou et al., 2020)
+==============================================================================
+file GADBench : datasets/yelp dan datasets/hetero/yelp
+file CARE-GNN : datasets/YelpChi.mat
+
+  [SAMA] jumlah node                                                CARE-GNN 45954, GADBench 45954
+  [SAMA] label sama persis dan berurutan sama                       anomali CARE-GNN 6677, GADBench 6677
+  [SAMA] bentuk matriks fitur sama                                  (45954, 32)
+  [SAMA] fitur sama setelah dibulatkan ke tipe GADBench             tipe GADBench float32
+  [SAMA] fitur sama dalam toleransi 1e-6                            selisih mutlak terbesar 2.980e-08
+  [SAMA] edge graf gabungan identik                                 tak berarah CARE-GNN 3846979, GADBench 3846979, entri berbeda 0
+  [SAMA] jumlah edge berarah graf gabungan tanpa self-loop sama     CARE-GNN 7693958, GADBench 7693958
+  [SAMA] edge R-U-R identik                                         tak berarah CARE-GNN 49315, GADBench 49315, entri berbeda 0
+  [SAMA] jumlah edge berarah R-U-R tanpa self-loop sama             CARE-GNN 98630, GADBench 98630
+  [SAMA] edge R-T-R identik                                         tak berarah CARE-GNN 573616, GADBench 573616, entri berbeda 0
+  [SAMA] jumlah edge berarah R-T-R tanpa self-loop sama             CARE-GNN 1147232, GADBench 1147232
+  [SAMA] edge R-S-R identik                                         tak berarah CARE-GNN 3402743, GADBench 3402743, entri berbeda 0
+  [SAMA] jumlah edge berarah R-S-R tanpa self-loop sama             CARE-GNN 6805486, GADBench 6805486
+
+Catatan (bukan perbedaan isi):
+  - graf gabungan: self-loop di file CARE-GNN 0, di file GADBench 45954. Tidak berpengaruh, karena praproses membuang lalu menambahkan ulang self-loop.
+
+Kesimpulan: file GADBench identik dengan rilis CARE-GNN untuk node, label, fitur, dan ketiga relasi.
