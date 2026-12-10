@@ -51,7 +51,7 @@ Train size=100, Test size=45754
 AUROC=75.69%, AUPRC=36.33%, RecK=36.90%
 
 === Final Summary ===
-run_id=yelp_ra_rsr_concat
+run_id=yelp_ra_rsr_concat_rerun
 AUROC=73.07±2.92, AUPRC=34.09±3.39, RecK=35.67±2.87
 Baseline internal YelpChi: AUROC=72.20±3.37, AUPRC=32.24±3.99
 

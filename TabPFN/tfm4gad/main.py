@@ -61,13 +61,13 @@ def relation_degree_columns(data_dir, dataset, relations, x, y, log=print):
     cols = []
     for r in relations:
         src, dst = gh.edges(etype=ETYPE_7A[r])
-        g_r = dgl.graph((src, dst), num_nodes=n)
+        g_r = dgl.graph((src, dst), num_nodes=n) # bangun graph sama seperti build_relation_subgraph
         g_r = dgl.remove_self_loop(dgl.to_bidirected(g_r))
-        deg = g_r.in_degrees().float()
+        deg = g_r.in_degrees().float() # ambil derajat in_degree (krn in dan out sama jd ambil salah satu)
         log(f"[7a] {r}: {int((deg > 0).sum())} node bertetangga, "
             f"{g_r.num_edges()} edge berarah tanpa self-loop")
-        cols.append(torch.log1p(deg).unsqueeze(-1))
-    return torch.cat(cols, dim=1)
+        cols.append(torch.log1p(deg).unsqueeze(-1)) # ubah bentuk jd kolom (dr (jum node, ) --> (jum node, 1))
+    return torch.cat(cols, dim=1) # concat kan cols sebagai kolom
 
 
 # ---------------- Main ---------------- #
@@ -168,8 +168,8 @@ def main():
 
     # ---------------- Eksperimen 7a: tempel kolom derajat di akhir ---------------- #
     if deg_cols is not None:
-        base_dim = features.shape[1]
-        features = torch.cat([features, deg_cols.to(features.dtype)], dim=1)
+        base_dim = features.shape[1] # catat jum kolom awal
+        features = torch.cat([features, deg_cols.to(features.dtype)], dim=1) # concat kan cols ke features sama samakan tipe data
         logger.info(f"[7a] kolom derajat {rel_degree} ditempel: final_dim {base_dim} -> {features.shape[1]}")
         if base_dim != 114 or features.shape[1] != base_dim + len(rel_degree):
             raise SystemExit(f"[7a] Dimensi tidak sesuai: {base_dim} -> {features.shape[1]}")
