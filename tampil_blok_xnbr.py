@@ -34,6 +34,9 @@ FILTER = ("low", "band", "high")   # urutan theta i = 0, 1, 2 dari calculate_the
 NAMA_RELASI = {"rur": "R-U-R", "rtr": "R-T-R", "rsr": "R-S-R"}
 NODE_DEFAULT = ((6123, "anomali_bertetangga_RUR"), (5979, "anomali_terisolasi_RUR"),
                 (43, "normal_bertetangga_RUR"), (3, "normal_terisolasi_RUR"))
+# |nilai| di bawah ini dihitung nol. Sisa pembulatan float32 pada node contoh paling besar ~9e-7,
+# nilai nyata terkecil ~1,2e-5 (dicek terhadap implementasi float64), jadi ambang ada di celah itu.
+TOL_NOL = 5e-6
 
 
 # ---------------------------------------------------------------------------
@@ -166,7 +169,7 @@ def laporkan(h, contoh, out):
 
     lap("")
     lap("=" * 78)
-    lap("3. Node contoh: jumlah kolom bernilai nol per blok (dari 96)")
+    lap(f"3. Node contoh: jumlah kolom bernilai nol (|nilai| < {TOL_NOL:g}) per blok (dari 96)")
     lap("=" * 78)
     lap(f"  {'node':>6s} {'kelompok':26s} {'label':>5s} {'gabungan':>9s} "
         + " ".join(f"{NAMA_RELASI.get(r, r):>7s}" for r in rel))
@@ -175,8 +178,8 @@ def laporkan(h, contoh, out):
     for i, kel in contoh:
         bt = potong_blok(tfm[i], n_fitur, ["gabungan"])
         br = potong_blok(ra[i], n_fitur, blok_ra)
-        nol_t = int((bt["gabungan"] == 0).sum())
-        nol_r = [int((br[r] == 0).sum()) for r in rel]
+        nol_t = int((np.abs(bt["gabungan"]) < TOL_NOL).sum())
+        nol_r = [int((np.abs(br[r]) < TOL_NOL).sum()) for r in rel]
         lap(f"  {i:>6d} {kel:26s} {y[i]:>5d} {nol_t:>9d} " + " ".join(f"{v:>7d}" for v in nol_r))
         baris_tfm.append([i, kel, int(y[i])] + [float(v) for v in tfm[i]])
         baris_ra.append([i, kel, int(y[i])] + [float(v) for v in ra[i]])
@@ -188,7 +191,8 @@ def laporkan(h, contoh, out):
                 for j in range(n_fitur):
                     baris_panjang.append([i, kel, int(y[i]), nama, flt, f"f{j}", float(blok[a, j])])
     lap("  (nol juga muncul bila fitur asli bernilai nol, atau bila fitur node sama persis dengan")
-    lap("   semua tetangganya, karena band dan high mengukur selisih dengan tetangga)")
+    lap("   semua tetangganya, karena band dan high mengukur selisih dengan tetangga. Ambang dipakai")
+    lap("   karena selisih nol bisa tersimpan sebagai sisa pembulatan kecil, bukan nol persis)")
 
     # Kemiripan blok gabungan TFM4GAD dengan tiap blok relasi RA (deskriptif, di luar buku)
     gab = tfm[:, :lebar]

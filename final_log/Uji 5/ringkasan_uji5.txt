@@ -23,15 +23,16 @@
   [OK] rasio peredaman R-U-R sama dengan buku (median 20,05; IQR 11,42-36,08) (n=49315, median 20.05, IQR 11.42-36.08)
 
 ==============================================================================
-3. Node contoh: jumlah kolom bernilai nol per blok (dari 96)
+3. Node contoh: jumlah kolom bernilai nol (|nilai| < 5e-06) per blok (dari 96)
 ==============================================================================
     node kelompok                   label  gabungan   R-U-R   R-T-R   R-S-R
-    6123 anomali_bertetangga_RUR        1         0      10       0       7
-    5979 anomali_terisolasi_RUR         1        28      64      28      28
-      43 normal_bertetangga_RUR         0         0      12       0      10
-       3 normal_terisolasi_RUR          0         0      64      28      30
+    6123 anomali_bertetangga_RUR        1         0      28       0      26
+    5979 anomali_terisolasi_RUR         1        42      64      42      42
+      43 normal_bertetangga_RUR         0         0      28       0      26
+       3 normal_terisolasi_RUR          0         0      64      40      30
   (nol juga muncul bila fitur asli bernilai nol, atau bila fitur node sama persis dengan
-   semua tetangganya, karena band dan high mengukur selisih dengan tetangga)
+   semua tetangganya, karena band dan high mengukur selisih dengan tetangga. Ambang dipakai
+   karena selisih nol bisa tersimpan sebagai sisa pembulatan kecil, bukan nol persis)
 
   Blok gabungan TFM4GAD paling mirip dengan blok relasi mana? (rata-rata |selisih| 96 kolom)
   seluruh node: R-U-R 0.2%, R-T-R 14.4%, R-S-R 85.4%
