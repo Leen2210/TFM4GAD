@@ -1,0 +1,61 @@
+
+########## RUN comp_ra_invest-provide-sale_concat_uji3 ##########
+Set random seed to 0
+Config dataset=comp: {'n_anomalies': 20, 'feat_trans': 'no', 'augmentation': {'enable': True, 'neighbor': {'enable': True, 'type': 'bwgnn', 'num_layers': 2, 'agg': 'mean', 'sc': False}, 'degree': {'enable': True, 'log': True}, 'pagerank': {'enable': True, 'alpha': 0.85, 'max_iterations': 100, 'tol': 1e-06, 'log': True, 'cache_dir': '/workspace/datasets/pagerank_cache'}, 'laplacian_pe': {'enable': True, 'k': 16, 'cache_dir': '/workspace/datasets/lap_pe_cache', 'approx_threshold': 100000, 'approx_method': 'randomized_svd'}}, 'batch_size': 2048}
+relations=['invest', 'provide', 'sale'] | merge_op=concat
+[guard] penjajaran node hetero/homo OK (n=5317)
+[relasi] invest (net_invest): 10865 edge setelah praproses
+[relasi] provide (net_provide): 6077 edge setelah praproses
+[relasi] sale (net_sale): 6359 edge setelah praproses
+Graf homogen: 5317 node, 12585 edge | splits=10
+[xnbr] invest: (5317, 171)
+[xnbr] provide: (5317, 171)
+[xnbr] sale: (5317, 171)
+[xnbr] setelah merge_op='concat': (5317, 513)
+initial_dim=57, final_dim=531 (diharapkan 531)
+PERINGATAN: 531 kolom MELEBIHI ambang max_features_per_estimator=500 -> subsampling fitur akan aktif dan perbandingan antar-operator tidak lagi setara.
+
+=== Split 1/10 ===
+Train size=100, Test size=5117
+AUROC=66.24%, AUPRC=17.11%, RecK=20.23%
+
+=== Split 2/10 ===
+Train size=100, Test size=5117
+AUROC=68.58%, AUPRC=24.40%, RecK=29.67%
+
+=== Split 3/10 ===
+Train size=100, Test size=5117
+AUROC=72.32%, AUPRC=32.91%, RecK=39.31%
+
+=== Split 4/10 ===
+Train size=100, Test size=5117
+AUROC=68.96%, AUPRC=23.03%, RecK=27.75%
+
+=== Split 5/10 ===
+Train size=100, Test size=5117
+AUROC=64.07%, AUPRC=16.49%, RecK=17.34%
+
+=== Split 6/10 ===
+Train size=100, Test size=5117
+AUROC=65.48%, AUPRC=20.79%, RecK=24.28%
+
+=== Split 7/10 ===
+Train size=100, Test size=5117
+AUROC=66.22%, AUPRC=18.03%, RecK=21.77%
+
+=== Split 8/10 ===
+Train size=100, Test size=5117
+AUROC=74.02%, AUPRC=31.57%, RecK=35.84%
+
+=== Split 9/10 ===
+Train size=100, Test size=5117
+AUROC=77.39%, AUPRC=34.15%, RecK=40.46%
+
+=== Split 10/10 ===
+Train size=100, Test size=5117
+AUROC=70.31%, AUPRC=21.33%, RecK=27.55%
+
+=== Final Summary ===
+run_id=comp_ra_invest-provide-sale_concat_uji3
+AUROC=69.36±3.99, AUPRC=23.98±6.31, RecK=28.42±7.57
+[Uji 2] skor test dan validasi 10 split disimpan ke /workspace/final_log/Uji 3/skor/comp_ra_concat.npz

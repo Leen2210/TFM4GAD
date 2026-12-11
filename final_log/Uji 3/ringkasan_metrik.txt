@@ -1,0 +1,58 @@
+==============================================================================
+1. Cek reproduksi: AUROC dan AUPRC per split dari skor tersimpan vs log run yang sama
+==============================================================================
+  [COCOK] TabPFNv2.5 tanpa graf    AUROC sama di 10/10 split, AUPRC sama di 10/10 split (log: final_log/Uji 3/log/comp_uji3_raw.log)
+  [COCOK] TFM4GAD                  AUROC sama di 10/10 split, AUPRC sama di 10/10 split (log: final_log/Uji 3/log/comp_uji3.log)
+  [COCOK] RA concat                AUROC sama di 10/10 split, AUPRC sama di 10/10 split (log: final_log/Uji 3/log/comp_ra_invest-provide-sale_concat_uji3.log)
+
+==============================================================================
+1b. ROC-AUC dan AUPRC (metrik utama), dari skor tersimpan. Rata-rata ± SD atas 10 split
+==============================================================================
+  TabPFNv2.5 tanpa graf    ROC-AUC  73.02 ±  2.54   AUPRC  28.59 ±  5.50
+  TFM4GAD                  ROC-AUC  64.44 ±  4.88   AUPRC  20.17 ±  5.63
+  RA concat                ROC-AUC  69.36 ±  3.99   AUPRC  23.98 ±  6.31
+
+  perbandingan                             metrik     rata2     SD              IK95%  menang-kalah p Wilcoxon  label
+  RA concat - TFM4GAD                      ROC-AUC    +4.92   2.07 [  +3.44;   +6.40]     10-0           0.002  terdeteksi
+  TFM4GAD - TabPFNv2.5 tanpa graf          ROC-AUC    -8.58   4.31 [ -11.66;   -5.50]      0-10          0.002  terdeteksi
+  RA concat - TabPFNv2.5 tanpa graf        ROC-AUC    -3.66   3.07 [  -5.86;   -1.47]      1-9           0.004  terdeteksi
+  RA concat - TFM4GAD                      AUPRC      +3.81   1.66 [  +2.63;   +5.00]     10-0           0.002  terdeteksi
+  TFM4GAD - TabPFNv2.5 tanpa graf          AUPRC      -8.43   5.33 [ -12.24;   -4.61]      0-10          0.002  terdeteksi
+  RA concat - TabPFNv2.5 tanpa graf        AUPRC      -4.61   5.48 [  -8.53;   -0.69]      2-8           0.020  terdeteksi
+
+==============================================================================
+2. Aturan A (utama): skor > 0,5 ditandai fraud. Rata-rata ± SD atas 10 split, dalam persen
+==============================================================================
+  konfigurasi                     accuracy       precision          recall              F1  ditandai
+  Tebak semua bukan fraud    89.86 ±  0.00               -    0.00 ±  0.00    0.00 ±  0.00         0
+  TabPFNv2.5 tanpa graf      88.78 ±  1.16   35.44 ± 15.41   18.50 ± 11.16   23.32 ± 11.86       247
+  TFM4GAD                    87.75 ±  1.71   27.21 ± 11.83   13.83 ±  9.45   16.94 ± 10.38       252
+    catatan: precision tidak terdefinisi di 1 split (tidak ada yang ditandai palsu)
+  RA concat                  88.14 ±  1.49   34.37 ±  8.94   19.23 ± 12.45   22.50 ± 13.05       287
+    catatan: precision tidak terdefinisi di 1 split (tidak ada yang ditandai palsu)
+  ditandai = rata-rata jumlah perusahaan test yang ditandai fraud, dari 5117 perusahaan test per split
+
+==============================================================================
+3. Aturan B (cek ketahanan): ambang dari validasi. Rata-rata ± SD atas 10 split
+==============================================================================
+  konfigurasi                    precision          recall              F1    ambang (min-maks)
+  TabPFNv2.5 tanpa graf      25.45 ±  6.90   52.64 ± 13.31   32.38 ±  4.16    0.1804-0.5742   
+  TFM4GAD                    16.53 ±  3.75   47.05 ± 23.76   22.23 ±  4.81    0.1121-0.4648   
+  RA concat                  22.08 ±  6.29   43.01 ± 23.35   26.27 ±  6.48    0.0761-0.4520   
+
+==============================================================================
+4. Uji berpasangan F1 aturan A (pasangan Eksperimen 1), selisih dalam poin persen
+==============================================================================
+  perbandingan                               rata2     SD              IK95%  menang-kalah p Wilcoxon  label
+  RA concat - TFM4GAD                        +5.56   3.88 [  +2.79;   +8.34]      9-0           0.004  terdeteksi
+  TFM4GAD - TabPFNv2.5 tanpa graf            -6.38   7.74 [ -11.91;   -0.84]      1-8           0.027  terdeteksi
+  RA concat - TabPFNv2.5 tanpa graf          -0.81   7.80 [  -6.40;   +4.77]      3-6           0.734  tidak terdeteksi
+
+==============================================================================
+5. Cek ketahanan F1 aturan B (deskriptif, tanpa uji)
+==============================================================================
+  RA concat - TFM4GAD                      rata-rata   +4.04, menang-kalah 7-3, searah dengan aturan A
+  TFM4GAD - TabPFNv2.5 tanpa graf          rata-rata  -10.15, menang-kalah 0-10, searah dengan aturan A
+  RA concat - TabPFNv2.5 tanpa graf        rata-rata   -6.11, menang-kalah 1-9, searah dengan aturan A
+
+Baseline kelas mayoritas: accuracy  89.86 ±  0.00 pada test. Accuracy model mana pun dibaca relatif terhadap angka ini.

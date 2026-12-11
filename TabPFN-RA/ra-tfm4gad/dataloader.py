@@ -97,7 +97,7 @@ def load_data_hetero(dataset, root, n_anomalies=20, feat_trans='no',
 
     # ---------- 1. File homogen: sumber fitur, label, mask, xchar, xlap ----------
     g = load_graphs(f'{root}/{dataset}')[0][0]
-    x = g.ndata.pop('feature') #ambil fitur (32 fitur)
+    x = g.ndata.pop('feature') #ambil fitur (32 untuk YelpChi, 57 untuk FDCompCN)
     y = g.ndata.pop('label') #ambil label 
     if n_anomalies == 20:
         train_masks = g.ndata.pop('train_masks')[:, 10:].bool()
