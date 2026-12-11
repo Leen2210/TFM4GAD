@@ -1,0 +1,56 @@
+==============================================================================
+1. Peta kolom
+==============================================================================
+  TFM4GAD (114 kolom): gabungan low 0-31, band 32-63, high 64-95, derajat 96, PageRank 97, LapPE 98-113
+  RA blok R-U-R: kolom 0-95 (low, band, high masing-masing 32 kolom)
+  RA blok R-T-R: kolom 96-191 (low, band, high masing-masing 32 kolom)
+  RA blok R-S-R: kolom 192-287 (low, band, high masing-masing 32 kolom)
+  RA (306 kolom): derajat 288, PageRank 289, LapPE 290-305
+
+==============================================================================
+2. Cek otomatis
+==============================================================================
+  [OK] dimensi TFM4GAD 114 (114)
+  [OK] dimensi RA 306 (306)
+  [OK] jumlah filter = num_layers + 1 
+  [OK] kolom derajat, PageRank, LapPE identik di TFM4GAD dan RA 
+  [OK] R-U-R: node terisolasi (22123) band & high = 0 (maks |nilai| 0.00e+00)
+  [OK] R-U-R: node terisolasi low = 3 x fitur sendiri (maks selisih 0.00e+00)
+  [OK] R-T-R: node terisolasi (522) band & high = 0 (maks |nilai| 0.00e+00)
+  [OK] R-T-R: node terisolasi low = 3 x fitur sendiri (maks selisih 0.00e+00)
+  [OK] R-S-R: node terisolasi (40) band & high = 0 (maks |nilai| 0.00e+00)
+  [OK] R-S-R: node terisolasi low = 3 x fitur sendiri (maks selisih 0.00e+00)
+  [OK] rasio peredaman R-U-R sama dengan buku (median 20,05; IQR 11,42-36,08) (n=49315, median 20.05, IQR 11.42-36.08)
+
+==============================================================================
+3. Node contoh: jumlah kolom bernilai nol per blok (dari 96)
+==============================================================================
+    node kelompok                   label  gabungan   R-U-R   R-T-R   R-S-R
+    6123 anomali_bertetangga_RUR        1         0      10       0       7
+    5979 anomali_terisolasi_RUR         1        28      64      28      28
+      43 normal_bertetangga_RUR         0         0      12       0      10
+       3 normal_terisolasi_RUR          0         0      64      28      30
+  (nol juga muncul bila fitur asli bernilai nol, atau bila fitur node sama persis dengan
+   semua tetangganya, karena band dan high mengukur selisih dengan tetangga)
+
+  Blok gabungan TFM4GAD paling mirip dengan blok relasi mana? (rata-rata |selisih| 96 kolom)
+  seluruh node: R-U-R 0.2%, R-T-R 14.4%, R-S-R 85.4%
+  node   6123: R-U-R 0.248, R-T-R 0.121, R-S-R 0.079
+  node   5979: R-U-R 0.078, R-T-R 0.000, R-S-R 0.000
+  node     43: R-U-R 0.265, R-T-R 0.091, R-S-R 0.084
+  node      3: R-U-R 0.206, R-T-R 0.096, R-S-R 0.028
+
+==============================================================================
+4. Bobot normalisasi tetangga R-U-R node contoh: w = 1/sqrt(d_i d_j), derajat setelah praproses
+==============================================================================
+  node 6123 (anomali_bertetangga_RUR): tetangga R-U-R 2, R-T-R 7, R-S-R 14, gabungan 21
+    pasangan (6123, 6121), label tetangga 1: w di subgraf R-U-R 0.3333, w di graf gabungan 0.0250, rasio 13.36
+    pasangan (6123, 6122), label tetangga 1: w di subgraf R-U-R 0.3333, w di graf gabungan 0.0215, rasio 15.48
+  node 5979 (anomali_terisolasi_RUR): tetangga R-U-R 0, R-T-R 1, R-S-R 1, gabungan 1
+  node 43 (normal_bertetangga_RUR): tetangga R-U-R 2, R-T-R 3, R-S-R 10, gabungan 14
+    pasangan (43, 44), label tetangga 0: w di subgraf R-U-R 0.3333, w di graf gabungan 0.0290, rasio 11.47
+    pasangan (43, 45), label tetangga 0: w di subgraf R-U-R 0.3333, w di graf gabungan 0.0166, rasio 20.08
+  node 3 (normal_terisolasi_RUR): tetangga R-U-R 0, R-T-R 1, R-S-R 3, gabungan 3
+
+  -> semua cek lolos: True
+  draf gambar disimpan ke final_log/Uji 5/heatmap_blok_xnbr.png
