@@ -18,7 +18,8 @@ from misc import get_training_config, get_logger, set_seed, metrics
 
 
 # ---------------- Helper ---------------- #
-def run_single_test(clf, X_train, y_train, X_test, y_test, batch_size, logger):
+def run_single_test(clf, X_train, y_train, X_test, y_test, batch_size, logger,
+                    return_probs=False):
     """Run batched inference on test set."""
     n_test = X_test.shape[0]
     probs_all = np.zeros((n_test,), dtype=float)
@@ -32,7 +33,36 @@ def run_single_test(clf, X_train, y_train, X_test, y_test, batch_size, logger):
         probs_all[i:i + batch_size] = probs
     score = metrics(y_test, probs_all)
     logger.info(f"AUROC={score['AUROC']:.2f}%, AUPRC={score['AUPRC']:.2f}%, RecK={score['RecK']:.2f}%")
+    if return_probs:
+        return score, probs_all
     return score
+
+
+# ---------------- Uji 2 revisi pasca-sidang: simpan skor ---------------- #
+def kumpulkan_skor(store, split_id, clf, features_np, val_masks, test_idx, p_test, batch_size):
+    """Simpan skor test dan skor validasi satu split.
+
+    Validasi diprediksi SETELAH test, sehingga skor test identik dengan run tanpa --save_scores.
+    """
+    val_idx = np.where(val_masks[:, split_id].cpu().numpy())[0]
+    X_val = features_np[val_idx]
+    p_val = np.zeros((len(val_idx),), dtype=float)
+    for i in range(0, len(val_idx), batch_size):
+        pred_proba = clf.predict_proba(X_val[i:i + batch_size])
+        if pred_proba.ndim == 2 and pred_proba.shape[1] >= 2:
+            p_val[i:i + batch_size] = pred_proba[:, 1]
+        else:
+            p_val[i:i + batch_size] = pred_proba.ravel()
+    store[f"test_idx_{split_id}"] = test_idx
+    store[f"p_test_{split_id}"] = p_test
+    store[f"val_idx_{split_id}"] = val_idx
+    store[f"p_val_{split_id}"] = p_val
+
+
+def simpan_skor(path, store, labels_np, n_splits, run_name, logger):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    np.savez_compressed(path, y=labels_np.astype(int), n_splits=n_splits, run=run_name, **store)
+    logger.info(f"[Uji 2] skor test dan validasi {n_splits} split disimpan ke {path}")
 
 
 # ---------------- Eksperimen 7a ---------------- #
@@ -99,6 +129,9 @@ def main():
     parser.add_argument('--rel_degree', type=str, default=None,
                         help="Eksperimen 7a: tambahkan kolom log(1 + derajat) per relasi, "
                              "misalnya 'rur' atau 'rur,rtr,rsr'")
+    # ---- Uji 2 revisi (default mati: tanpa argumen ini perilaku lama tidak berubah) ----
+    parser.add_argument('--save_scores', type=str, default=None,
+                        help="Uji 2: simpan skor test dan validasi per split ke file .npz ini")
     args = parser.parse_args()
     rel_degree = None
     if args.rel_degree:
@@ -180,6 +213,7 @@ def main():
 
     # ---------------- Splits evaluation ---------------- #
     split_scores = []
+    skor_uji2 = {}
     for split_id in range(n_splits):
         logger.info(f"\n=== Split {split_id+1}/{n_splits} ===")
         train_idx = np.where(train_masks[:, split_id].cpu().numpy())[0]
@@ -198,11 +232,18 @@ def main():
         # TabPFN expects numpy arrays; labels should be 0/1
         clf.fit(X_train, y_train)
 
-        score = run_single_test(
+        hasil = run_single_test(
             clf, X_train, y_train, X_test, y_test,
             batch_size=conf.get('batch_size', 2048),
             logger=logger,
+            return_probs=bool(args.save_scores),
         )
+        if args.save_scores:
+            score, p_test = hasil
+            kumpulkan_skor(skor_uji2, split_id, clf, features_np, val_masks, test_idx, p_test,
+                           batch_size=conf.get('batch_size', 2048))
+        else:
+            score = hasil
         split_scores.append(score)
 
     # ---------------- Aggregate metrics ---------------- #
@@ -215,6 +256,9 @@ def main():
     reck_m, reck_s = agg('RecK')
     logger.info("\n=== Final Summary ===")
     logger.info(f"AUROC={auroc_m:.2f}±{auroc_s:.2f}, AUPRC={auprc_m:.2f}±{auprc_s:.2f}, RecK={reck_m:.2f}±{reck_s:.2f}\n")
+    if args.save_scores:
+        simpan_skor(args.save_scores, skor_uji2, labels_np, n_splits,
+                    os.path.splitext(log_name)[0], logger)
 
 if __name__ == "__main__":
     main()
