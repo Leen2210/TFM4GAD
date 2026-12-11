@@ -80,3 +80,31 @@ elif which == "comp":
         return sp.coo_matrix((np.ones(len(s)), (s.numpy(), t.numpy())), shape=(n, n))
     run("FDCompCN", {"invest": adj("invest_bc2bc"), "provide": adj("provide_bc2bc"), "sale": adj("sale_bc2bc")},
         adj("homo"), y, np.arange(n))
+elif which == "mgtab":
+    # path = folder MGTAB hasil unzip (edge_index.pt, edge_type.pt, labels_bot.pt, features.pt)
+    import torch
+
+    def muat_pt(nama_file):
+        f = f"{path}/{nama_file}"
+        try:
+            obj = torch.load(f, weights_only=True)
+        except Exception:
+            # sebagian file MGTAB disimpan sebagai array numpy, bukan tensor
+            obj = torch.load(f, weights_only=False)
+        return obj.numpy() if hasattr(obj, "numpy") else np.asarray(obj)
+
+    ei = muat_pt("edge_index.pt").astype(np.int64)
+    et = muat_pt("edge_type.pt").astype(np.int64).ravel()
+    y = muat_pt("labels_bot.pt").astype(int).ravel()
+    x = muat_pt("features.pt")
+    n = len(y)
+    print(f"[info] fitur {x.shape}, bot {int(y.sum())} dari {n} ({y.mean() * 100:.2f}%)")
+    # urutan edge_type 0-6 sama dengan relation_dict di MGTAB-GNN.py
+    nama = ["followers", "friends", "mention", "reply", "quoted", "url", "hashtag"]
+    for k, nm in enumerate(nama):
+        print(f"[info] edge_type {k} ({nm}): {int((et == k).sum())} edge di file")
+
+    def adj(mask):
+        return sp.coo_matrix((np.ones(int(mask.sum())), (ei[0, mask], ei[1, mask])), shape=(n, n))
+    rels = {nm: adj(et == k) for k, nm in enumerate(nama)}
+    run("MGTAB (label bot)", rels, adj(np.ones(len(et), dtype=bool)), y, np.arange(n))
