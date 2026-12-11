@@ -10,7 +10,7 @@ from tqdm import tqdm
 from tabpfn import TabPFNClassifier
 from tabpfn.constants import ModelVersion
 
-from dataloader import load_data_hetero, RELATION_ORDER
+from dataloader import load_data_hetero, relasi_dataset
 from augment import augment_node_features_ra, expected_final_dim, MERGE_OPS
 from misc import get_training_config, get_logger, set_seed, metrics
 
@@ -65,8 +65,8 @@ def simpan_skor(path, store, labels_np, n_splits, run_name, logger):
 def main():
     parser = argparse.ArgumentParser(description="RA-TFM4GAD: relation-aware GAD dengan TabPFN")
     parser.add_argument("--device", type=str, default="cuda:0")
-    parser.add_argument('--dataset', type=str, default='yelp', choices=['yelp'],
-                        help="Jalur RA saat ini hanya divalidasi untuk YelpChi")
+    parser.add_argument('--dataset', type=str, default='yelp', choices=['yelp', 'comp'],
+                        help="yelp = penelitian utama; comp = FDCompCN (Uji 3 revisi)")
     parser.add_argument('--data_dir', type=str, default="../../datasets")
     parser.add_argument('--config', type=str, default='icl.conf.yaml')
     parser.add_argument('--model_ckpt', type=str,
@@ -74,8 +74,8 @@ def main():
     parser.add_argument('--seed', type=int, default=0)
 
     # ---- argumen khusus RA ----
-    parser.add_argument('--relations', type=str, default='rur,rtr,rsr',
-                        help="Relasi yang dipakai, urut. Eksperimen 2: "
+    parser.add_argument('--relations', type=str, default=None,
+                        help="Relasi yang dipakai, urut. Default: semua relasi dataset. Eksperimen 2: "
                              "A1='rtr,rsr' A2='rur,rsr' A3='rur,rtr' A4='rur,rtr,rsr'")
     parser.add_argument('--merge_op', type=str, default='concat', choices=list(MERGE_OPS),
                         help="Operator penggabungan antar-relasi (Eksperimen 6)")
@@ -96,10 +96,14 @@ def main():
     if args.split_file and not args.tag:
         raise SystemExit("Beri --tag agar log Eksperimen 4 tidak tercampur ke log lama")
 
-    relations = [r.strip() for r in args.relations.split(',') if r.strip()]
-    unknown = [r for r in relations if r not in RELATION_ORDER]
+    urutan = [r for r, _ in relasi_dataset(args.dataset)]
+    if args.relations is None:
+        relations = urutan
+    else:
+        relations = [r.strip() for r in args.relations.split(',') if r.strip()]
+    unknown = [r for r in relations if r not in urutan]
     if unknown:
-        raise SystemExit(f"Relasi tidak dikenal: {unknown}. Pilihan: {list(RELATION_ORDER)}")
+        raise SystemExit(f"Relasi tidak dikenal: {unknown}. Pilihan: {urutan}")
     if len(set(relations)) != len(relations):
         raise SystemExit(f"Ada relasi duplikat: {relations}")
 
@@ -218,7 +222,7 @@ def main():
     logger.info(f"run_id={run_id}")
     logger.info(f"AUROC={auroc_m:.2f}±{auroc_s:.2f}, AUPRC={auprc_m:.2f}±{auprc_s:.2f}, "
                 f"RecK={reck_m:.2f}±{reck_s:.2f}")
-    if args.n_labels in (None, 100):
+    if args.dataset == 'yelp' and args.n_labels in (None, 100):
         logger.info(f"Baseline internal YelpChi: AUROC=72.20±3.37, AUPRC=32.24±3.99\n")
     if args.save_scores:
         simpan_skor(args.save_scores, skor_uji2, labels_np, n_splits, run_id, logger)

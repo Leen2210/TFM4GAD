@@ -64,6 +64,20 @@ yelp:
     laplacian_pe:
       enable: true
 
+comp:
+  augmentation:
+    enable: true
+    neighbor:
+      enable: true
+      type: "bwgnn"
+      num_layers: 2
+    degree:
+      enable: true
+    pagerank:
+      enable: true
+    laplacian_pe:
+      enable: true
+
 tfinance:
   augmentation:
     enable: true

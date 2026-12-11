@@ -106,7 +106,7 @@ def main():
     parser.add_argument("--device", type=str, default="cuda:0")
     parser.add_argument('--dataset', type=str, default='amazon',
                         choices=['reddit', 'weibo', 'amazon', 'yelp', 'tfinance',
-                                 'elliptic', 'tolokers', 'questions', 'dgraphfin', 'tsocial'])
+                                 'elliptic', 'tolokers', 'questions', 'dgraphfin', 'tsocial', 'comp'])
     parser.add_argument('--data_dir', type=str, default="../../datasets",
                         help="Path to dataset")
     parser.add_argument('--config', type=str, default='icl.conf.yaml',

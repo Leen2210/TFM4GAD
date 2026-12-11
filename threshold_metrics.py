@@ -19,9 +19,13 @@ Sebelum metrik dihitung, AUROC dan AUPRC per split dari skor yang disimpan dicoc
 log lama (paired_stats.LOG). Konfigurasi yang tidak cocok dilaporkan GAGAL dan tidak dipakai.
 
 Jalankan dari root repo:
-    python threshold_metrics.py
+    python threshold_metrics.py                  # YelpChi, Uji 2
+    python threshold_metrics.py --dataset comp   # FDCompCN, Uji 3
 
-Keluaran (folder --out, default "final_log/Uji 2"):
+Untuk dataset selain YelpChi, cek reproduksi memakai log run yang sama (tidak ada log lama),
+dan ditambah uji berpasangan ROC-AUC dan AUPRC karena itu metrik utama Uji 3.
+
+Keluaran (folder --out, default "final_log/Uji 2" untuk yelp, "final_log/Uji 3" untuk comp):
     ringkasan_metrik.txt   cek reproduksi, tabel metrik, uji berpasangan F1
     metrik_per_split.csv   semua metrik per konfigurasi, split, dan aturan
     matriks_konfusi.csv    rata-rata TP, FP, FN, TN per konfigurasi (aturan A)
@@ -36,22 +40,40 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 
 from paired_stats import LOG, per_split, summarize
 
-# (kunci, nama file skor, kunci log lama di paired_stats.LOG, nama tampil)
-KONFIGURASI = (
-    ("raw", "tanpa_graf.npz", "raw_100", "TabPFNv2.5 tanpa graf"),
-    ("TFM", "tfm4gad.npz", "TFM_100", "TFM4GAD"),
-    ("A4", "ra_concat.npz", "A4_100", "RA concat (A4)"),
-    ("mean", "ra_mean.npz", "mean_100", "RA mean"),
-    ("max", "ra_max.npz", "max_100", "RA max"),
-    ("hybrid", "ra_hybrid.npz", "hybrid_100", "RA hybrid"),
+# (kunci, nama file skor, log pembanding untuk cek reproduksi, nama tampil)
+KONFIGURASI_YELP = (
+    ("raw", "tanpa_graf.npz", LOG["raw_100"], "TabPFNv2.5 tanpa graf"),
+    ("TFM", "tfm4gad.npz", LOG["TFM_100"], "TFM4GAD"),
+    ("A4", "ra_concat.npz", LOG["A4_100"], "RA concat (A4)"),
+    ("mean", "ra_mean.npz", LOG["mean_100"], "RA mean"),
+    ("max", "ra_max.npz", LOG["max_100"], "RA max"),
+    ("hybrid", "ra_hybrid.npz", LOG["hybrid_100"], "RA hybrid"),
 )
 
 # Pasangan perbandingan Eksperimen 1, sama dengan paired_stats.py
-PASANGAN = (
+PASANGAN_YELP = (
     ("A4", "TFM"), ("TFM", "raw"), ("A4", "raw"),
     ("A4", "hybrid"), ("A4", "max"), ("A4", "mean"),
     ("max", "mean"), ("mean", "TFM"),
 )
+
+# Uji 3: FDCompCN. Log pembanding = log run itu sendiri, disalin ke final_log/Uji 3/log/
+KONFIGURASI_COMP = (
+    ("raw", "comp_tanpa_graf.npz", "final_log/Uji 3/log/comp_uji3_raw.log", "TabPFNv2.5 tanpa graf"),
+    ("TFM", "comp_tfm4gad.npz", "final_log/Uji 3/log/comp_uji3.log", "TFM4GAD"),
+    ("A4", "comp_ra_concat.npz", "final_log/Uji 3/log/comp_ra_invest-provide-sale_concat_uji3.log",
+     "RA concat"),
+)
+PASANGAN_COMP = (("A4", "TFM"), ("TFM", "raw"), ("A4", "raw"))
+
+DATASET = {
+    "yelp": {"folder": "final_log/Uji 2/skor", "out": "final_log/Uji 2", "konfigurasi": KONFIGURASI_YELP,
+             "pasangan": PASANGAN_YELP, "mayoritas": "Tebak semua asli", "unit": "ulasan",
+             "uji_auc": False},
+    "comp": {"folder": "final_log/Uji 3/skor", "out": "final_log/Uji 3", "konfigurasi": KONFIGURASI_COMP,
+             "pasangan": PASANGAN_COMP, "mayoritas": "Tebak semua bukan fraud", "unit": "perusahaan",
+             "uji_auc": True},
+}
 
 AMBANG_A = 0.5
 TOLERANSI_LOG = 0.005 + 1e-9  # log menulis 2 desimal
@@ -154,32 +176,41 @@ def tulis_csv(path, baris):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Uji 2: metrik berambang dari skor tersimpan")
-    ap.add_argument("--folder", type=str, default="final_log/Uji 2/skor",
-                    help="Folder berisi file .npz dari --save_scores")
-    ap.add_argument("--out", type=str, default="final_log/Uji 2")
+    ap.add_argument("--dataset", type=str, default="yelp", choices=list(DATASET))
+    ap.add_argument("--folder", type=str, default=None,
+                    help="Folder berisi file .npz dari --save_scores (default menurut dataset)")
+    ap.add_argument("--out", type=str, default=None, help="Folder keluaran (default menurut dataset)")
     args = ap.parse_args(argv)
+    ds = DATASET[args.dataset]
+    args.folder = args.folder or ds["folder"]
+    args.out = args.out or ds["out"]
+    KONFIGURASI, PASANGAN = ds["konfigurasi"], ds["pasangan"]
     os.makedirs(args.out, exist_ok=True)
     lap = Laporan()
 
     # ---- 1. Muat skor dan cek reproduksi ----
     lap("=" * 78)
-    lap("1. Cek reproduksi: AUROC dan AUPRC per split dari skor tersimpan vs log lama")
+    lap("1. Cek reproduksi: AUROC dan AUPRC per split dari skor tersimpan vs "
+        + ("log lama" if args.dataset == "yelp" else "log run yang sama"))
     lap("=" * 78)
     data = {}
-    for kunci, berkas, kunci_log, nama in KONFIGURASI:
+    for kunci, berkas, log_pembanding, nama in KONFIGURASI:
         path = os.path.join(args.folder, berkas)
         if not os.path.exists(path):
             lap(f"  [TIDAK ADA] {nama:24s} {path}")
             continue
         y, splits = muat_skor(path)
-        lama = per_split(LOG[kunci_log])
+        if not os.path.exists(log_pembanding):
+            lap(f"  [TIDAK ADA LOG] {nama:24s} {log_pembanding}")
+            continue
+        lama = per_split(log_pembanding)
         auroc = np.array([100 * roc_auc_score(y[s["test_idx"]], s["p_test"]) for s in splits])
         auprc = np.array([100 * average_precision_score(y[s["test_idx"]], s["p_test"]) for s in splits])
         ok_roc = np.abs(auroc - lama["AUROC"]) <= TOLERANSI_LOG
         ok_prc = np.abs(auprc - lama["AUPRC"]) <= TOLERANSI_LOG
         lolos = bool(ok_roc.all() and ok_prc.all() and len(splits) == 10)
         lap(f"  [{'COCOK' if lolos else 'GAGAL'}] {nama:24s} AUROC sama di {int(ok_roc.sum())}/10 split, "
-            f"AUPRC sama di {int(ok_prc.sum())}/10 split (log: {LOG[kunci_log]})")
+            f"AUPRC sama di {int(ok_prc.sum())}/10 split (log: {log_pembanding})")
         if lolos:
             data[kunci] = (nama, y, splits)
         else:
@@ -204,7 +235,7 @@ def main(argv=None):
         yt = y_ref[s["test_idx"]]
         m = metrik(yt, np.zeros_like(yt))
         mayoritas.append(m)
-        baris_csv.append({"konfigurasi": "Tebak semua asli", "split": j, "aturan": "mayoritas",
+        baris_csv.append({"konfigurasi": ds["mayoritas"], "split": j, "aturan": "mayoritas",
                           "ambang": "", **{k: round(v, 4) if isinstance(v, float) else v
                                            for k, v in m.items()}})
 
@@ -226,14 +257,39 @@ def main(argv=None):
     def kolom(kunci, aturan, nama_m):
         return np.array([m[nama_m] for m in per[kunci][aturan]], dtype=float)
 
+    # ---- 1b. Uji berpasangan ROC-AUC dan AUPRC (hanya dataset selain YelpChi) ----
+    if ds["uji_auc"]:
+        lap("")
+        lap("=" * 78)
+        lap("1b. ROC-AUC dan AUPRC (metrik utama), dari skor tersimpan. Rata-rata ± SD atas 10 split")
+        lap("=" * 78)
+        auc = {}
+        for kunci, (nama, y, splits) in data.items():
+            auc[kunci] = {
+                "ROC-AUC": np.array([100 * roc_auc_score(y[s["test_idx"]], s["p_test"]) for s in splits]),
+                "AUPRC": np.array([100 * average_precision_score(y[s["test_idx"]], s["p_test"]) for s in splits]),
+            }
+            lap(f"  {nama:24s} ROC-AUC {rata_sd(auc[kunci]['ROC-AUC'])}   AUPRC {rata_sd(auc[kunci]['AUPRC'])}")
+        lap("")
+        lap(f"  {'perbandingan':40s} {'metrik':8s} {'rata2':>7s} {'SD':>6s} {'IK95%':>18s} "
+            f"{'menang-kalah':>13s} {'p Wilcoxon':>10s}  label")
+        for metrik_ in ("ROC-AUC", "AUPRC"):
+            for a, b in PASANGAN:
+                if a not in data or b not in data:
+                    continue
+                d = auc[a][metrik_] - auc[b][metrik_]
+                mean, sd, lo, hi, w, l, p = ringkas_pasangan(d)
+                lap(f"  {data[a][0] + ' - ' + data[b][0]:40s} {metrik_:8s} {mean:+7.2f} {sd:6.2f} "
+                    f"[{lo:+7.2f}; {hi:+7.2f}] {w:>6d}-{l:<6d} {p:>10.3f}  {label_buku(lo, hi, p)}")
+
     # ---- 3. Tabel aturan A ----
     lap("")
     lap("=" * 78)
-    lap("2. Aturan A (utama): skor > 0,5 ditandai palsu. Rata-rata ± SD atas 10 split, dalam persen")
+    lap(f"2. Aturan A (utama): skor > 0,5 ditandai {'palsu' if ds['unit'] == 'ulasan' else 'fraud'}. Rata-rata ± SD atas 10 split, dalam persen")
     lap("=" * 78)
     lap(f"  {'konfigurasi':24s} {'accuracy':>15s} {'precision':>15s} {'recall':>15s} {'F1':>15s} {'ditandai':>9s}")
     acc_m = [m["accuracy"] for m in mayoritas]
-    lap(f"  {'Tebak semua asli':24s} {rata_sd(acc_m):>15s} {'-':>15s} {rata_sd([0] * 10):>15s} "
+    lap(f"  {ds['mayoritas']:24s} {rata_sd(acc_m):>15s} {'-':>15s} {rata_sd([0] * 10):>15s} "
         f"{rata_sd([0] * 10):>15s} {0:>9d}")
     baris_km = []
     for kunci, (nama, _, _) in data.items():
@@ -248,8 +304,8 @@ def main(argv=None):
                          **{k: round(float(np.mean([m[k] for m in per[kunci]["A"]])), 1)
                             for k in ("tp", "fp", "fn", "tn")}})
     tulis_csv(os.path.join(args.out, "matriks_konfusi.csv"), baris_km)
-    lap(f"  ditandai = rata-rata jumlah ulasan test yang ditandai palsu, dari {len(splits_ref[0]['test_idx'])} "
-        f"ulasan test per split")
+    lap(f"  ditandai = rata-rata jumlah {ds['unit']} test yang ditandai {'palsu' if ds['unit'] == 'ulasan' else 'fraud'}, "
+        f"dari {len(splits_ref[0]['test_idx'])} {ds['unit']} test per split")
 
     # ---- 4. Tabel aturan B ----
     lap("")
