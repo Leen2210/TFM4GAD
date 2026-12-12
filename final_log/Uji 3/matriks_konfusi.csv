@@ -1,4 +1,7 @@
 konfigurasi,aturan,tp,fp,fn,tn
 TabPFNv2.5 tanpa graf,A,96.0,151.0,423.0,4447.0
+TabPFNv2.5 tanpa graf,B,273.2,950.1,245.8,3647.9
 TFM4GAD,A,71.8,179.7,447.2,4418.3
+TFM4GAD,B,244.2,1355.9,274.8,3242.1
 RA concat,A,99.8,187.6,419.2,4410.4
+RA concat,B,223.2,982.8,295.8,3615.2

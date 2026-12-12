@@ -28,7 +28,7 @@ dan ditambah uji berpasangan ROC-AUC dan AUPRC karena itu metrik utama Uji 3.
 Keluaran (folder --out, default "final_log/Uji 2" untuk yelp, "final_log/Uji 3" untuk comp):
     ringkasan_metrik.txt   cek reproduksi, tabel metrik, uji berpasangan F1
     metrik_per_split.csv   semua metrik per konfigurasi, split, dan aturan
-    matriks_konfusi.csv    rata-rata TP, FP, FN, TN per konfigurasi (aturan A)
+    matriks_konfusi.csv    rata-rata TP, FP, FN, TN per konfigurasi (aturan A dan B)
 """
 
 import argparse
@@ -300,9 +300,10 @@ def main(argv=None):
         n_nan = int(np.isnan(kolom(kunci, "A", "precision")).sum())
         if n_nan:
             lap(f"    catatan: precision tidak terdefinisi di {n_nan} split (tidak ada yang ditandai palsu)")
-        baris_km.append({"konfigurasi": nama, "aturan": "A",
-                         **{k: round(float(np.mean([m[k] for m in per[kunci]["A"]])), 1)
-                            for k in ("tp", "fp", "fn", "tn")}})
+        for aturan in ("A", "B"):
+            baris_km.append({"konfigurasi": nama, "aturan": aturan,
+                             **{k: round(float(np.mean([m[k] for m in per[kunci][aturan]])), 1)
+                                for k in ("tp", "fp", "fn", "tn")}})
     tulis_csv(os.path.join(args.out, "matriks_konfusi.csv"), baris_km)
     lap(f"  ditandai = rata-rata jumlah {ds['unit']} test yang ditandai {'palsu' if ds['unit'] == 'ulasan' else 'fraud'}, "
         f"dari {len(splits_ref[0]['test_idx'])} {ds['unit']} test per split")
