@@ -18,6 +18,8 @@ Keluaran (folder --out, default "final_log/Uji 5"):
     fitur_ra.csv           306 kolom RA-TFM4GAD untuk node contoh, dengan nama kolom
     isi_blok.csv           format panjang: node, sumber, filter, fitur, nilai (untuk tabel/gambar buku)
     heatmap_blok_xnbr.png  draf gambar isi blok per node contoh (bila matplotlib tersedia)
+    ringkasan_blok.csv     rata-rata nilai dan jumlah kolom nol per blok, per node, untuk kedua model
+    strip_vektor_penuh.png draf gambar seluruh kolom yang masuk ke TabPFN (114 lawan 306), per node
 """
 
 import argparse
@@ -225,9 +227,11 @@ def laporkan(h, contoh, out):
               nama_kolom(n_fitur, rel, k_lap), baris_ra)
     tulis_csv(os.path.join(out, "isi_blok.csv"),
               ["node", "kelompok", "label", "sumber", "filter", "fitur", "nilai"], baris_panjang)
+    ringkas_blok(h, contoh, out, lap)
     lap("")
     lap(f"  -> semua cek lolos: {ok_semua}")
     gambar(h, contoh, out, lap)
+    gambar_vektor(h, contoh, out, lap)
     lap.simpan(os.path.join(out, "ringkasan_uji5.txt"))
     return ok_semua
 
@@ -265,6 +269,109 @@ def gambar(h, contoh, out, lap):
         fig.colorbar(im, ax=ax, fraction=0.02, pad=0.01)
     fig.tight_layout()
     path = os.path.join(out, "heatmap_blok_xnbr.png")
+    fig.savefig(path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    lap(f"  draf gambar disimpan ke {path}")
+
+
+def peta_blok(n_fitur, blok, k_lap):
+    """Potongan kolom (nama, awal, akhir) sesuai urutan masuk ke TabPFN."""
+    segmen, a = [], 0
+    for b in blok:
+        for flt in FILTER:
+            segmen.append((f"{NAMA_RELASI.get(b, b)} {flt}", a, a + n_fitur))
+            a += n_fitur
+    return segmen + [("derajat (log)", a, a + 1), ("PageRank (log)", a + 1, a + 2), ("LapPE", a + 2, a + 2 + k_lap)]
+
+
+def ringkas_blok(h, contoh, out, lap):
+    """Bagian 5 ringkasan dan ringkasan_blok.csv: rata-rata nilai dan jumlah kolom nol per blok."""
+    n_fitur, rel, k_lap, y = h["x"].shape[1], h["relasi"], h["k_lap"], h["y"]
+    baris = []
+    lap("")
+    lap("=" * 78)
+    lap(f"5. Isi tiap blok yang masuk ke TabPFN: rata-rata nilai (jumlah kolom |nilai| < {TOL_NOL:g})")
+    lap("=" * 78)
+    lap(f"  {'kolom':>7s} {'blok':16s} " + "  ".join(f"{'node ' + str(i):>13s}" for i, _ in contoh))
+    for nama_model, F, blok in (("TFM4GAD", h["tfm"], ["gabungan"]), ("RA-TFM4GAD", h["ra"], rel)):
+        lap(f"  {nama_model} ({F.shape[1]} kolom)")
+        for nama, a, b in peta_blok(n_fitur, blok, k_lap):
+            sel = []
+            for i, kel in contoh:
+                v = F[i, a:b]
+                rata, nol = float(v.mean()), int((np.abs(v) < TOL_NOL).sum())
+                baris.append([nama_model, a, b - 1, nama, i, kel, int(y[i]), b - a, round(rata, 6), nol])
+                sel.append(f"{rata:13.3f}" if b - a == 1 else f"{rata:8.3f} ({nol:>2d})")
+            lap(f"  {a:>3d}-{b - 1:<3d} {nama:16s} " + "  ".join(sel))
+    lap("  (blok satu kolom: nilainya langsung; derajat, PageRank, dan LapPE identik di kedua model)")
+    tulis_csv(os.path.join(out, "ringkasan_blok.csv"),
+              ["model", "kolom_awal", "kolom_akhir", "blok", "node", "kelompok", "label",
+               "jumlah_kolom", "rata_rata", "jumlah_nol"], baris)
+
+
+def gambar_vektor(h, contoh, out, lap, batas_warna=3.0):
+    """Draf gambar seluruh kolom yang masuk ke TabPFN: satu strip TFM4GAD dan satu strip RA per node."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.colors import ListedColormap
+        from matplotlib.patches import Patch, Rectangle
+    except ImportError as e:
+        lap(f"  [lewati gambar] {e}")
+        return
+    n_fitur, rel, k_lap, y = h["x"].shape[1], h["relasi"], h["k_lap"], h["y"]
+    model = (("TFM4GAD", h["tfm"], ["gabungan"]), ("RA-TFM4GAD", h["ra"], rel))
+    lebar = h["ra"].shape[1]
+    warna_blok = {"low": "#fdd0a2", "band": "#c7e9c0", "high": "#dadaeb"}
+
+    fig, axes = plt.subplots(len(contoh) + 1, 1, figsize=(13, 1.6 + 1.2 * len(contoh)), constrained_layout=True,
+                             gridspec_kw={"height_ratios": [1.4] + [1] * len(contoh)})
+    ax0 = axes[0]
+    for r, (nama_model, F, blok) in enumerate(model):
+        for nama, a, b in peta_blok(n_fitur, blok, k_lap):
+            jenis = nama.split()[-1]
+            warna = warna_blok.get(jenis, "#e0e0e0" if b - a < 3 else "#c6dbef")
+            ax0.add_patch(Rectangle((a - 0.5, r - 0.4), b - a, 0.8, facecolor=warna, edgecolor="black", lw=0.6))
+            if b - a >= k_lap:
+                ax0.text((a + b - 1) / 2, r, nama, ha="center", va="center", fontsize=6.5)
+        a = len(blok) * len(FILTER) * n_fitur
+        ax0.text(a + 0.5, r - 0.5, "derajat, PageRank", ha="center", va="bottom", fontsize=5.5)
+    ax0.set_xlim(-0.5, lebar - 0.5)
+    ax0.set_ylim(1.6, -0.6)
+    ax0.set_yticks([0, 1])
+    ax0.set_yticklabels([f"{m} ({F.shape[1]})" for m, F, _ in model], fontsize=8)
+    ax0.set_xticks([])
+    for sisi in ("top", "right", "bottom", "left"):
+        ax0.spines[sisi].set_visible(False)
+    ax0.set_title("Peta kolom yang masuk ke TabPFN, urut dari kiri ke kanan", fontsize=9)
+
+    cmap = plt.get_cmap("RdBu_r").copy()
+    cmap.set_bad("white")
+    for ax, (i, kel) in zip(axes[1:], contoh):
+        M = np.full((2, lebar), np.nan)
+        M[0, :h["tfm"].shape[1]] = h["tfm"][i]
+        M[1, :] = h["ra"][i]
+        im = ax.imshow(M, cmap=cmap, vmin=-batas_warna, vmax=batas_warna, aspect="auto", interpolation="nearest")
+        nol = np.where(np.abs(np.nan_to_num(M, nan=1.0)) < TOL_NOL, 1.0, np.nan)
+        ax.imshow(nol, cmap=ListedColormap(["#6e6e6e"]), vmin=0, vmax=1, aspect="auto", interpolation="nearest")
+        for r, (_, F, blok) in enumerate(model):
+            for _, a, b in peta_blok(n_fitur, blok, k_lap):
+                ax.vlines(a - 0.5, r - 0.5, r + 0.5, color="black", lw=0.6)
+            ax.vlines(F.shape[1] - 0.5, r - 0.5, r + 0.5, color="black", lw=0.6)
+        ax.axhline(0.5, color="black", lw=0.6)
+        ax.set_yticks([0, 1])
+        ax.set_yticklabels([m for m, _, _ in model], fontsize=8)
+        ax.set_xticks([])
+        ax.set_title(f"Ulasan {i} ({kel}, label {y[i]})", fontsize=8.5)
+    axes[-1].set_xticks(range(0, lebar, 25))
+    axes[-1].tick_params(axis="x", labelsize=7)
+    axes[-1].set_xlabel("indeks kolom", fontsize=8)
+    cb = fig.colorbar(im, ax=list(axes[1:]), shrink=0.85, pad=0.01)
+    cb.set_label(f"nilai kolom (dipotong ke ±{batas_warna:g}; PageRank sekitar -11)", fontsize=7)
+    axes[-1].legend(handles=[Patch(facecolor="#6e6e6e", label=f"nol (|nilai| < {TOL_NOL:g})")],
+                    loc="upper center", bbox_to_anchor=(0.5, -0.45), fontsize=7, frameon=False)
+    path = os.path.join(out, "strip_vektor_penuh.png")
     fig.savefig(path, dpi=180, bbox_inches="tight")
     plt.close(fig)
     lap(f"  draf gambar disimpan ke {path}")

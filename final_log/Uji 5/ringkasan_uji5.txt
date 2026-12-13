@@ -53,5 +53,32 @@
     pasangan (43, 45), label tetangga 0: w di subgraf R-U-R 0.3333, w di graf gabungan 0.0166, rasio 20.08
   node 3 (normal_terisolasi_RUR): tetangga R-U-R 0, R-T-R 1, R-S-R 3, gabungan 3
 
+==============================================================================
+5. Isi tiap blok yang masuk ke TabPFN: rata-rata nilai (jumlah kolom |nilai| < 5e-06)
+==============================================================================
+    kolom blok                 node 6123      node 5979        node 43         node 3
+  TFM4GAD (114 kolom)
+    0-31  gabungan low        1.661 ( 0)     1.665 ( 0)     1.718 ( 0)     1.726 ( 0)
+   32-63  gabungan band       0.128 ( 0)     0.066 (21)     0.071 ( 0)     0.054 ( 0)
+   64-95  gabungan high       0.019 ( 0)     0.033 (21)     0.025 ( 0)     0.033 ( 0)
+   96-96  derajat (log)            3.135          1.099          2.773          1.609
+   97-97  PageRank (log)         -10.993        -10.690        -10.836        -10.676
+   98-113 LapPE              -0.000 ( 0)    -0.017 (13)    -0.000 ( 0)    -0.015 (13)
+  RA-TFM4GAD (306 kolom)
+    0-31  R-U-R low           1.828 ( 0)     1.764 ( 0)     1.762 ( 0)     1.813 ( 0)
+   32-63  R-U-R band         -0.013 (14)     0.000 (32)     0.035 (14)     0.000 (32)
+   64-95  R-U-R high         -0.007 (14)     0.000 (32)     0.017 (14)     0.000 (32)
+   96-127 R-T-R low           1.826 ( 0)     1.665 ( 0)     1.682 ( 0)     1.636 ( 0)
+  128-159 R-T-R band         -0.017 ( 0)     0.066 (21)     0.087 ( 0)     0.119 (20)
+  160-191 R-T-R high         -0.000 ( 0)     0.033 (21)     0.045 ( 0)     0.059 (20)
+  192-223 R-S-R low           1.766 ( 0)     1.665 ( 0)     1.835 ( 0)     1.762 ( 0)
+  224-255 R-S-R band          0.028 (13)     0.066 (21)    -0.014 (13)     0.034 (15)
+  256-287 R-S-R high          0.014 (13)     0.033 (21)    -0.007 (13)     0.017 (15)
+  288-288 derajat (log)            3.135          1.099          2.773          1.609
+  289-289 PageRank (log)         -10.993        -10.690        -10.836        -10.676
+  290-305 LapPE              -0.000 ( 0)    -0.017 (13)    -0.000 ( 0)    -0.015 (13)
+  (blok satu kolom: nilainya langsung; derajat, PageRank, dan LapPE identik di kedua model)
+
   -> semua cek lolos: True
   draf gambar disimpan ke final_log/Uji 5/heatmap_blok_xnbr.png
+  draf gambar disimpan ke final_log/Uji 5/strip_vektor_penuh.png
