@@ -1,0 +1,76 @@
+python 3.11.15 | dgl 2.5 | torch 2.11.0+cu128 | scipy 1.17.1 | numpy 2.4.6
+
+1. YelpChi.mat rilis CARE-GNN, dibaca dengan scipy: tiap relasi berupa matriks sparse
+>>> m = scio.loadmat('/workspace/datasets/YelpChi.mat')
+>>> sorted(k for k in m if not k.startswith('__'))
+['features', 'homo', 'label', 'net_rsr', 'net_rtr', 'net_rur']
+>>> for k in ['homo', 'net_rur', 'net_rtr', 'net_rsr']: print(k, type(m[k]).__name__, m[k].shape, 'isi bukan nol:', m[k].nnz)
+homo csc_matrix (45954, 45954) isi bukan nol: 7693958
+net_rur csc_matrix (45954, 45954) isi bukan nol: 98630
+net_rtr csc_matrix (45954, 45954) isi bukan nol: 1147232
+net_rsr csc_matrix (45954, 45954) isi bukan nol: 6805486
+>>> m['features'].shape, m['label'].shape
+((45954, 32), (1, 45954))
+>>> rur = m['net_rur'].tocsr()
+>>> rur[6123].indices      # ulasan 6123: nomor tetangga R-U-R
+array([6121, 6122], dtype=int32)
+>>> rur[5979]              # ulasan 5979: barisnya ada, isinya kosong
+<Compressed Sparse Row sparse matrix of dtype 'float64'
+    with 0 stored elements and shape (1, 45954)>
+
+2. File DGL heterogen: satu tipe node (review), satu pasang daftar src dan dst per relasi
+>>> dgl.__version__
+'2.5'
+>>> gh = load_graphs('/workspace/datasets/hetero/yelp')[0][0]
+>>> gh
+Graph(num_nodes={'review': 45954},
+      num_edges={('review', 'net_rsr', 'review'): 6805486, ('review', 'net_rtr', 'review'): 1147232, ('review', 'net_rur', 'review'): 98630},
+      metagraph=[('review', 'review', 'net_rsr'), ('review', 'review', 'net_rtr'), ('review', 'review', 'net_rur')])
+>>> gh.formats()
+{'created': ['coo'], 'not created': ['csr', 'csc']}
+>>> src, dst = gh.edges(etype='net_rur')
+>>> src[:8], dst[:8]
+(tensor([10, 11, 14, 15, 17, 18, 29, 30]), tensor([11, 10, 15, 14, 18, 17, 30, 29]))
+>>> for et in gh.canonical_etypes: s, d = gh.edges(etype=et); print(et[1], '| edge berarah:', len(s), '| self-loop:', int((s == d).sum()))
+net_rsr | edge berarah: 6805486 | self-loop: 0
+net_rtr | edge berarah: 1147232 | self-loop: 0
+net_rur | edge berarah: 98630 | self-loop: 0
+
+3. File DGL homogen: satu pasang daftar src dan dst untuk semua relasi
+>>> g = load_graphs('/workspace/datasets/yelp')[0][0]
+>>> g
+Graph(num_nodes=45954, num_edges=7739912,
+      ndata_schemes={'val_mask': Scheme(shape=(), dtype=torch.uint8), 'label': Scheme(shape=(), dtype=torch.int64), 'feature': Scheme(shape=(32,), dtype=torch.float32), 'train_mask': Scheme(shape=(), dtype=torch.uint8), '_TYPE': Scheme(shape=(), dtype=torch.int64), 'test_mask': Scheme(shape=(), dtype=torch.uint8), 'train_masks': Scheme(shape=(20,), dtype=torch.uint8), '_ID': Scheme(shape=(), dtype=torch.int64), 'val_masks': Scheme(shape=(20,), dtype=torch.uint8), 'test_masks': Scheme(shape=(20,), dtype=torch.uint8)}
+      edata_schemes={'count': Scheme(shape=(), dtype=torch.int64)})
+>>> src, dst = g.edges()
+>>> src[:8], dst[:8]
+(tensor([0, 0, 0, 1, 1, 2, 2, 2]), tensor([   0,    2, 6702,    1,    4,    0,    2, 6702]))
+>>> loop = src == dst
+>>> int(loop.sum()), len(torch.unique(src[loop]))    # jumlah self-loop, jumlah ulasan yang punya self-loop
+(45954, 45954)
+>>> torch.unique(g.edata['count'][~loop], return_counts=True)    # count pada edge bukan self-loop
+(tensor([1, 2]), tensor([7336568,  357390]))
+>>> torch.unique(g.edata['count'][loop], return_counts=True)     # count pada self-loop
+(tensor([1]), tensor([45954]))
+
+4. Subgraf relasi setelah praproses RA-TFM4GAD: ulasan tanpa edge R-U-R tetap ada
+>>> n = g.num_nodes()
+>>> for et in ['net_rur', 'net_rtr', 'net_rsr']: s, d = gh.edges(etype=et); print(et, '| num_nodes bila tidak diisi:', dgl.graph((s, d)).num_nodes())
+net_rur | num_nodes bila tidak diisi: 45894
+net_rtr | num_nodes bila tidak diisi: 45945
+net_rsr | num_nodes bila tidak diisi: 45954
+>>> s, d = gh.edges(etype='net_rur')
+>>> g_rur = dgl.graph((s, d), num_nodes=n)
+>>> g_rur = dgl.add_self_loop(dgl.remove_self_loop(dgl.to_bidirected(g_rur)))
+>>> g_rur
+Graph(num_nodes=45954, num_edges=144584,
+      ndata_schemes={}
+      edata_schemes={})
+>>> g_rur.in_edges(6123)    # ulasan 6123: dua tetangga R-U-R dan dirinya sendiri
+(tensor([6121, 6122, 6123]), tensor([6123, 6123, 6123]))
+>>> g_rur.in_edges(5979)    # ulasan 5979 (palsu): tetap ada, satu-satunya edge adalah self-loop
+(tensor([5979]), tensor([5979]))
+>>> g_gab = dgl.add_self_loop(dgl.remove_self_loop(dgl.to_bidirected(g)))
+>>> g_gab.num_nodes(), g_gab.num_edges()
+(45954, 7739912)
+
