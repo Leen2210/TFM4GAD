@@ -1,0 +1,7 @@
+
+=== FDCompCN | n=5317 | dievaluasi=5317 | p=0.1051 | H_acak=2p(1-p)=0.1882 ===
+  invest     edges=     2774 share=  76.3% H=0.1366 node_nb= 36.98% fraud_nb= 30.23% oAUC= 54.99
+  provide    edges=      380 share=  10.5% H=0.1658 node_nb= 10.36% fraud_nb=  9.30% oAUC= 50.35
+  sale       edges=      521 share=  14.3% H=0.1689 node_nb= 11.59% fraud_nb= 11.45% oAUC= 49.71
+  MERGED     edges=     3634 share= 100.0% H=0.1450 node_nb= 47.62% fraud_nb= 41.86% oAUC= 54.12
+  -> relasi terbaik invest: oAUC 54.99 vs gabungan 54.12 (selisih +0.87)
